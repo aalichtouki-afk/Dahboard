@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#1a2e1a"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-title" content="Dashboard Prod OCP"/>
+  <link rel="manifest" href="manifest.json"/>
+  <title>Dashboard Production — OCP</title>
+  <style>
+    :root{
+      --green:#1a2e1a;--green-mid:#2d5a2d;--green-light:#4a8c4a;
+      --blue-mid:#2d6a8a;
+      --red-dark:#4a1a1a;--red:#b83232;--red-pale:#fceaea;
+      --amber:#d4860f;--amber-pale:#fdf3e0;
+      --bg:#f0f0ee;--white:#fff;--border:#e0e0e0;
+      --text:#1a1a1a;--muted:#666;--radius:12px;--radius-sm:8px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);max-width:960px;margin:0 auto;}
+
+    .header{background:var(--green);color:white;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;}
+    .header h1{font-size:17px;font-weight:700;}
+    .header p{font-size:11px;opacity:0.6;margin-top:2px;}
+    .header-right{display:flex;align-items:center;gap:10px;}
+    .refresh-info{font-size:11px;opacity:0.65;text-align:right;line-height:1.7;}
+    .refresh-btn{background:none;border:1px solid rgba(255,255,255,0.35);color:white;padding:6px 13px;border-radius:6px;font-size:12px;cursor:pointer;font-weight:500;}
+
+    .period-bar{background:var(--green-mid);padding:10px 20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+    .period-label{font-size:12px;color:rgba(255,255,255,0.6);font-weight:500;}
+    .period-btn{padding:6px 16px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;border:1.5px solid rgba(255,255,255,0.25);color:rgba(255,255,255,0.65);background:transparent;transition:all 0.15s;}
+    .period-btn.active{background:white;color:var(--green-mid);border-color:white;}
+    .period-nav{display:flex;align-items:center;gap:6px;margin-left:auto;}
+    .nav-btn{width:28px;height:28px;border-radius:50%;border:1.5px solid rgba(255,255,255,0.3);background:transparent;color:white;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+    .period-display{font-size:12px;color:white;font-weight:600;min-width:130px;text-align:center;}
+
+    .tabs{display:flex;background:var(--green);border-top:1px solid rgba(255,255,255,0.1);}
+    .tab{flex:1;padding:10px 0 8px;text-align:center;font-size:13px;color:rgba(255,255,255,0.5);cursor:pointer;border-bottom:2px solid transparent;font-weight:500;transition:all 0.15s;}
+    .tab.active{color:white;border-bottom-color:#4ade80;}
+
+    .content{padding:16px;}
+    .section{display:none;}.section.active{display:block;}
+
+    /* DIVIDER */
+    .divider{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin:16px 0 10px;display:flex;align-items:center;gap:8px;}
+    .divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+    /* PROD CARDS */
+    .prod-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+    .prod-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:16px;border-top:4px solid var(--green-light);}
+    .prod-card.sec{border-top-color:var(--amber);}
+    .prod-card-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:14px;}
+    .prod-kpi{margin-bottom:12px;}
+    .prod-kpi:last-child{margin-bottom:0;}
+    .prod-kpi-label{font-size:11px;color:var(--muted);margin-bottom:3px;}
+    .prod-kpi-val{font-size:26px;font-weight:700;color:var(--green-mid);line-height:1;}
+    .prod-card.sec .prod-kpi-val{color:var(--amber);}
+    .prod-kpi-unit{font-size:11px;color:var(--muted);}
+
+    /* LIGNES CERCLES */
+    .lignes-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:16px 14px;margin-bottom:14px;}
+    .lignes-card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+    .lignes-card-title{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;}
+    .lignes-card-sub{font-size:12px;color:var(--muted);}
+    .lignes-circles{display:flex;justify-content:space-around;align-items:flex-end;}
+    .ligne-item{display:flex;flex-direction:column;align-items:center;gap:6px;}
+    .ligne-circle{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;transition:all 0.3s;}
+    .ligne-circle.on{background:#2d8c2d;box-shadow:0 2px 12px rgba(45,140,45,0.4);}
+    .ligne-circle.off{background:#c43232;box-shadow:0 2px 12px rgba(196,50,50,0.3);}
+    .ligne-name{font-size:12px;font-weight:700;color:var(--text);}
+    .ligne-status{font-size:10px;font-weight:500;}
+    .ligne-status.on{color:#2d8c2d;}.ligne-status.off{color:var(--red);}
+
+    /* QUALITÉ */
+    .qualite-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+    .qualite-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:16px;border-top:4px solid #4a9cbf;}
+    .qualite-card-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;}
+    .qualite-val{font-size:34px;font-weight:700;color:var(--blue-mid);line-height:1;margin-bottom:6px;}
+    .qualite-time{font-size:11px;color:var(--muted);line-height:1.5;}
+
+    /* ── ARRÊTS ── */
+    .arrets-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+    .arrets-title{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;}
+    .arrets-compteurs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+    .arret-compteur{border-radius:var(--radius);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;}
+    .arret-compteur.ouvert{background:var(--red-pale);border:1px solid #f0b0b0;}
+    .arret-compteur.ferme{background:#e8f5e8;border:1px solid #b8ddb8;}
+    .arret-compteur-label{font-size:12px;font-weight:600;}
+    .arret-compteur.ouvert .arret-compteur-label{color:var(--red);}
+    .arret-compteur.ferme .arret-compteur-label{color:var(--green-mid);}
+    .arret-compteur-nb{font-size:28px;font-weight:700;}
+    .arret-compteur.ouvert .arret-compteur-nb{color:var(--red);}
+    .arret-compteur.ferme .arret-compteur-nb{color:var(--green-mid);}
+    .arret-duree-total{background:var(--amber-pale);border:1px solid #f0d08a;border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;}
+    .arret-duree-total-label{font-size:12px;color:var(--amber);font-weight:600;}
+    .arret-duree-total-val{font-size:16px;font-weight:700;color:var(--amber);}
+
+    /* LISTE ARRÊTS DASHBOARD */
+    .arret-row{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:10px;}
+    .arret-row.ouvert{border-left:4px solid var(--red);}
+    .arret-row.ferme{border-left:4px solid var(--green-light);}
+    .arret-status-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+    .arret-status-dot.ouvert{background:var(--red);box-shadow:0 0 6px rgba(184,50,50,0.5);}
+    .arret-status-dot.ferme{background:var(--green-light);}
+    .arret-row-body{flex:1;}
+    .arret-row-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;}
+    .arret-row-title{font-size:13px;font-weight:700;color:var(--text);}
+    .arret-row-duree{font-size:12px;font-weight:700;}
+    .arret-row-duree.ouvert{color:var(--red);}
+    .arret-row-duree.ferme{color:var(--green-mid);}
+    .arret-row-detail{font-size:12px;color:var(--muted);}
+    .arret-row-heures{font-size:11px;margin-top:3px;}
+    .arret-row-heures.ouvert{color:var(--red);font-weight:600;}
+    .arret-row-heures.ferme{color:var(--muted);}
+    .badge-ouvert{display:inline-block;background:var(--red-pale);color:var(--red);font-size:10px;font-weight:700;padding:2px 7px;border-radius:8px;margin-left:6px;}
+    .badge-ferme{display:inline-block;background:#e8f5e8;color:var(--green-mid);font-size:10px;font-weight:700;padding:2px 7px;border-radius:8px;margin-left:6px;}
+
+    /* CARDS */
+    .card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;}
+    .card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+    .card-title{font-size:13px;font-weight:600;}
+    .export-btn{padding:5px 12px;background:var(--green-mid);color:white;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;}
+    .legend{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px;font-size:12px;color:var(--muted);}
+    .ld{display:flex;align-items:center;gap:5px;}.lb{width:12px;height:10px;border-radius:2px;}
+
+    .table-wrap{overflow-x:auto;}
+    table{width:100%;border-collapse:collapse;font-size:13px;}
+    th{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap;}
+    td{padding:9px 10px;border-bottom:0.5px solid var(--border);}
+    tr:last-child td{border-bottom:none;}tr:hover td{background:#fafafa;}
+    .td-badge{display:inline-block;padding:2px 8px;border-radius:8px;font-size:11px;font-weight:700;}
+    .td-ouvert{background:var(--red-pale);color:var(--red);}
+    .td-ferme{background:#e8f5e8;color:var(--green-mid);}
+
+    .period-tag{display:inline-block;background:var(--green-mid);color:white;font-size:11px;font-weight:600;padding:3px 10px;border-radius:10px;margin-left:8px;vertical-align:middle;}
+    .loading-overlay{text-align:center;padding:40px;color:var(--muted);font-size:14px;display:none;}
+    .no-data{text-align:center;padding:20px;color:var(--muted);font-size:13px;}
+    .empty-arrets{text-align:center;padding:20px;color:var(--muted);font-size:13px;background:var(--white);border:1px solid var(--border);border-radius:var(--radius-sm);}
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div><h1>⚙️ Dashboard Production OCP</h1><p>Laverie &amp; Séchage — Temps réel</p></div>
+  <div class="header-right">
+    <div class="refresh-info"><div id="last-refresh">—</div><div id="nb-saisies">—</div></div>
+    <button class="refresh-btn" onclick="loadData()">↺ Actualiser</button>
+  </div>
+</div>
+
+<div class="period-bar">
+  <span class="period-label">Vue :</span>
+  <button class="period-btn active" id="btn-jour" onclick="setPeriod('jour')">📅 Journalier</button>
+  <button class="period-btn" id="btn-mois" onclick="setPeriod('mois')">📆 Mensuel</button>
+  <button class="period-btn" id="btn-annee" onclick="setPeriod('annee')">📊 Annuel</button>
+  <div class="period-nav">
+    <button class="nav-btn" onclick="navigate(-1)">‹</button>
+    <div class="period-display" id="period-display">—</div>
+    <button class="nav-btn" onclick="navigate(1)">›</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('vue')">Vue d'ensemble</div>
+  <div class="tab" onclick="switchTab('graphes')">Graphes</div>
+  <div class="tab" onclick="switchTab('donnees')">Données</div>
+</div>
+
+<div class="content">
+  <div id="loading-overlay" class="loading-overlay">Chargement...</div>
+
+  <!-- ══ VUE D'ENSEMBLE ══ -->
+  <div class="section active" id="section-vue">
+
+    <div class="divider">Production</div>
+    <div class="prod-grid">
+      <div class="prod-card">
+        <div class="prod-card-title">🟢 Laverie</div>
+        <div class="prod-kpi"><div class="prod-kpi-label">Débit horaire</div><div class="prod-kpi-val" id="deb-lav">—</div><div class="prod-kpi-unit">t/h</div></div>
+        <div class="prod-kpi"><div class="prod-kpi-label" id="cum-lav-lbl">Cumul journée</div><div class="prod-kpi-val" id="cum-lav">—</div><div class="prod-kpi-unit">tonnes</div></div>
+      </div>
+      <div class="prod-card sec">
+        <div class="prod-card-title">🟠 Séchage</div>
+        <div class="prod-kpi"><div class="prod-kpi-label">Débit horaire</div><div class="prod-kpi-val" id="deb-sec">—</div><div class="prod-kpi-unit">t/h</div></div>
+        <div class="prod-kpi"><div class="prod-kpi-label" id="cum-sec-lbl">Cumul journée</div><div class="prod-kpi-val" id="cum-sec">—</div><div class="prod-kpi-unit">tonnes</div></div>
+      </div>
+    </div>
+
+    <div class="lignes-card">
+      <div class="lignes-card-header">
+        <div class="lignes-card-title">Lignes en marche</div>
+        <div class="lignes-card-sub" id="lignes-sub">—</div>
+      </div>
+      <div class="lignes-circles" id="lignes-circles"></div>
+    </div>
+
+    <div class="divider">Qualité Laverie</div>
+    <div class="qualite-grid">
+      <div class="qualite-card">
+        <div class="qualite-card-title">Chlorures</div>
+        <div class="qualite-val" id="q-chlor">—</div>
+        <div class="qualite-time" id="q-chlor-time">—</div>
+      </div>
+      <div class="qualite-card">
+        <div class="qualite-card-title">Humidité</div>
+        <div class="qualite-val" id="q-humid">—</div>
+        <div class="qualite-time" id="q-humid-time">—</div>
+      </div>
+    </div>
+
+    <!-- ══ ARRÊTS ══ -->
+    <div class="divider">Arrêts</div>
+
+    <div class="arrets-compteurs">
+      <div class="arret-compteur ouvert">
+        <div><div class="arret-compteur-label">⏳ Ouverts</div><div style="font-size:11px;color:var(--muted);margin-top:2px">En cours</div></div>
+        <div class="arret-compteur-nb" id="nb-ouverts">0</div>
+      </div>
+      <div class="arret-compteur ferme">
+        <div><div class="arret-compteur-label">✅ Fermés</div><div style="font-size:11px;color:var(--muted);margin-top:2px">Sur la période</div></div>
+        <div class="arret-compteur-nb" id="nb-fermes">0</div>
+      </div>
+    </div>
+
+    <div class="arret-duree-total" id="duree-total-wrap">
+      <span class="arret-duree-total-label">⏱ Durée totale d'arrêt (période)</span>
+      <span class="arret-duree-total-val" id="duree-total">—</span>
+    </div>
+
+    <div id="arrets-vue-list"></div>
+
+  </div>
+
+  <!-- ══ GRAPHES ══ -->
+  <div class="section" id="section-graphes">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Débit horaire — Laverie &amp; Séchage</div>
+        <button class="export-btn" onclick="exportExcel()">⬇ Excel</button>
+      </div>
+      <div class="legend"><div class="ld"><div class="lb" style="background:#2d5a2d"></div>Laverie</div><div class="ld"><div class="lb" style="background:#d4860f"></div>Séchage</div></div>
+      <div style="position:relative;width:100%;height:220px;"><canvas id="chart-debit"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">Cumul production — Laverie (t)</div>
+      <div style="position:relative;width:100%;height:200px;"><canvas id="chart-cum-lav"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">Cumul production — Séchage (t)</div>
+      <div style="position:relative;width:100%;height:200px;"><canvas id="chart-cum-sec"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">Durée arrêts par ligne (min)</div>
+      <div style="position:relative;width:100%;height:200px;"><canvas id="chart-arrets"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">Qualité — Chlorures &amp; Humidité</div>
+      <div class="legend"><div class="ld"><div class="lb" style="background:#2d6a8a"></div>Chlorures</div><div class="ld"><div class="lb" style="background:#4a9cbf"></div>Humidité</div></div>
+      <div style="position:relative;width:100%;height:200px;"><canvas id="chart-qualite"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ══ DONNÉES ══ -->
+  <div class="section" id="section-donnees">
+    <div class="card" style="padding:0">
+      <div class="card-header" style="padding:14px 16px 0">
+        <div class="card-title">Production <span class="period-tag" id="prod-count">0</span></div>
+        <button class="export-btn" onclick="exportExcel()">⬇ Excel</button>
+      </div>
+      <div class="table-wrap">
+        <table><thead><tr><th>Date</th><th>Heure</th><th>Poste</th><th>Débit Lav (t/h)</th><th>Cumul Lav (t)</th><th>Débit Séch (t/h)</th><th>Cumul Séch (t)</th><th>Lignes</th></tr></thead>
+        <tbody id="prod-tbody"></tbody></table>
+      </div>
+    </div>
+    <div class="card" style="padding:0;margin-top:14px">
+      <div class="card-header" style="padding:14px 16px 0">
+        <div class="card-title">Arrêts <span class="period-tag" id="arret-count">0</span></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Unité</th><th>Ligne</th><th>Système</th><th>Équipement</th><th>Description</th><th>Début</th><th>Fin</th><th>Durée</th><th>Statut</th></tr></thead>
+          <tbody id="arret-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card" style="padding:0;margin-top:14px">
+      <div class="card-header" style="padding:14px 16px 0">
+        <div class="card-title">Qualité <span class="period-tag" id="qual-count">0</span></div>
+      </div>
+      <div class="table-wrap">
+        <table><thead><tr><th>Date</th><th>Heure</th><th>Poste</th><th>Chlorures</th><th>Humidité</th></tr></thead>
+        <tbody id="qual-tbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, getDocs, query, orderBy, limit }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey:"AIzaSyAPLYEhvDGHAFRINZSFKa3Rt51lw3qL4MQ",
+  authDomain:"handling-651aa.firebaseapp.com",
+  projectId:"handling-651aa",
+  storageBucket:"handling-651aa.firebasestorage.app",
+  messagingSenderId:"488738709591",
+  appId:"1:488738709591:web:847cd29989a22881dfc312"
+});
+const db = getFirestore(app);
+
+const LIGNES = ['L3','L4','L5','L6','L7','L8'];
+let currentPeriod = 'jour';
+let currentOffset = 0;
+let allProd=[], allQual=[], allArrets=[];
+let charts={};
+
+function getPeriodBounds() {
+  const now=new Date();
+  let start,end,label,cumLabel;
+  if(currentPeriod==='jour'){
+    const base=new Date(now); base.setDate(base.getDate()+currentOffset); base.setHours(0,0,0,0);
+    start=new Date(base); end=new Date(base); end.setDate(end.getDate()+1);
+    label=base.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+    cumLabel='Cumul journée';
+  } else if(currentPeriod==='mois'){
+    const base=new Date(now.getFullYear(),now.getMonth()+currentOffset,1);
+    start=base; end=new Date(base.getFullYear(),base.getMonth()+1,1);
+    label=base.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+    cumLabel='Cumul mensuel';
+  } else {
+    const yr=now.getFullYear()+currentOffset;
+    start=new Date(yr,0,1); end=new Date(yr+1,0,1);
+    label='Année '+yr; cumLabel='Cumul annuel';
+  }
+  return {start,end,label,cumLabel};
+}
+
+function filterByPeriod(data,start,end){
+  return data.filter(r=>{
+    if(!r.timestamp) return false;
+    const ts=r.timestamp.toDate?r.timestamp.toDate():new Date(r.timestamp);
+    return ts>=start&&ts<end;
+  });
+}
+
+function formatDuree(m){
+  if(m==null) return '—';
+  return m<60?m+' min':Math.floor(m/60)+'h'+(m%60>0?' '+m%60+'min':'');
+}
+
+window.setPeriod=p=>{
+  currentPeriod=p; currentOffset=0;
+  document.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('btn-'+p).classList.add('active');
+  renderAll();
+};
+window.navigate=dir=>{currentOffset+=dir;renderAll();};
+window.switchTab=tab=>{
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['vue','graphes','donnees'][i]===tab));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('section-'+tab).classList.add('active');
+};
+
+window.loadData=async()=>{
+  document.getElementById('loading-overlay').style.display='block';
+  try{
+    const[sp,sq,sa]=await Promise.all([
+      getDocs(query(collection(db,'prod_saisies'),orderBy('timestamp','desc'),limit(5000))),
+      getDocs(query(collection(db,'qualite_saisies'),orderBy('timestamp','desc'),limit(1000))),
+      getDocs(query(collection(db,'arrets'),orderBy('timestamp','desc'),limit(2000)))
+    ]);
+    allProd=sp.docs.map(d=>({id:d.id,...d.data()}));
+    allQual=sq.docs.map(d=>({id:d.id,...d.data()}));
+    allArrets=sa.docs.map(d=>({id:d.id,...d.data()}));
+    document.getElementById('last-refresh').textContent='Mis à jour : '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+    document.getElementById('nb-saisies').textContent=allProd.length+' saisies · '+allArrets.length+' arrêts';
+    renderAll();
+  }catch(e){
+    document.getElementById('loading-overlay').textContent='❌ Erreur Firebase';
+    console.error(e);
+  }finally{document.getElementById('loading-overlay').style.display='none';}
+};
+
+function renderAll(){
+  const{start,end,label,cumLabel}=getPeriodBounds();
+  const prodData=filterByPeriod(allProd,start,end);
+  const qualData=filterByPeriod(allQual,start,end);
+  const arretData=filterByPeriod(allArrets,start,end);
+  // Arrêts ouverts = jamais fermés (pas de timestamp fin) — toujours visibles peu importe la période
+  const arretsOuverts=allArrets.filter(a=>!a.estTermine);
+  // Arrêts de la période (fermés sur cette période + ouverts)
+  const arretsVus=[...new Map([...arretsOuverts,...arretData].map(a=>[a.id,a])).values()];
+
+  document.getElementById('period-display').textContent=label;
+  document.getElementById('prod-count').textContent=prodData.length;
+  document.getElementById('arret-count').textContent=arretData.length;
+  document.getElementById('qual-count').textContent=qualData.length;
+
+  // ── PROD KPIs ──
+  const sortedAsc=[...prodData].reverse();
+  const lastProd=prodData[0], firstProd=sortedAsc[0];
+  const debLav=lastProd?lastProd.debitLaverie||0:0;
+  const debSec=lastProd?lastProd.debitSechage||0:0;
+  let cumLav=0,cumSec=0;
+  if(firstProd&&lastProd&&firstProd.id!==lastProd.id){
+    cumLav=(lastProd.totLaverieJ||0)-(firstProd.totLaverieJ1||0);
+    cumSec=(lastProd.totSechageJ||0)-(firstProd.totSechageJ1||0);
+  }
+  document.getElementById('deb-lav').textContent=debLav.toLocaleString('fr-FR');
+  document.getElementById('deb-sec').textContent=debSec.toLocaleString('fr-FR');
+  document.getElementById('cum-lav').textContent=Math.max(0,cumLav).toLocaleString('fr-FR');
+  document.getElementById('cum-sec').textContent=Math.max(0,cumSec).toLocaleString('fr-FR');
+  document.getElementById('cum-lav-lbl').textContent=cumLabel;
+  document.getElementById('cum-sec-lbl').textContent=cumLabel;
+
+  // ── LIGNES CERCLES ──
+  const enMarche=lastProd?lastProd.lignesEnMarche||[]:[];
+  document.getElementById('lignes-sub').textContent=lastProd?enMarche.length+' / 6 · '+lastProd.heure+' ('+lastProd.quart+')':'Aucune saisie';
+  document.getElementById('lignes-circles').innerHTML=LIGNES.map(l=>{
+    const on=enMarche.includes(l);
+    return `<div class="ligne-item">
+      <div class="ligne-circle ${on?'on':'off'}">${on?'●':'●'}</div>
+      <div class="ligne-name">${l}</div>
+      <div class="ligne-status ${on?'on':'off'}">${on?'Marche':'Arrêt'}</div>
+    </div>`;
+  }).join('');
+
+  // ── QUALITÉ ──
+  const lastQual=qualData[0];
+  if(lastQual){
+    document.getElementById('q-chlor').textContent=lastQual.chlorures??'—';
+    document.getElementById('q-chlor-time').textContent='Dernière saisie : '+lastQual.heure+' — '+lastQual.date;
+    document.getElementById('q-humid').textContent=lastQual.humidite??'—';
+    document.getElementById('q-humid-time').textContent='Dernière saisie : '+lastQual.heure+' — '+lastQual.date;
+  } else {
+    ['q-chlor','q-humid'].forEach(id=>document.getElementById(id).textContent='—');
+    ['q-chlor-time','q-humid-time'].forEach(id=>document.getElementById(id).textContent='Aucune saisie');
+  }
+
+  // ── ARRÊTS COMPTEURS ──
+  const nbOuverts=arretsOuverts.length;
+  const arretsTerminesPeriode=arretData.filter(a=>a.estTermine);
+  const nbFermes=arretsTerminesPeriode.length;
+  const dureeTotal=arretsTerminesPeriode.reduce((s,a)=>s+(a.dureeMinutes||0),0);
+  document.getElementById('nb-ouverts').textContent=nbOuverts;
+  document.getElementById('nb-fermes').textContent=nbFermes;
+  document.getElementById('duree-total').textContent=dureeTotal>0?formatDuree(dureeTotal):'0 min';
+
+  // ── LISTE ARRÊTS VUE D'ENSEMBLE ──
+  const listEl=document.getElementById('arrets-vue-list');
+  if(!arretsVus.length){
+    listEl.innerHTML='<div class="empty-arrets">Aucun arrêt sur cette période</div>';
+  } else {
+    // Ouverts en premier, puis fermés triés par date desc
+    const ouverts=arretsVus.filter(a=>!a.estTermine);
+    const fermes=arretsVus.filter(a=>a.estTermine);
+    listEl.innerHTML=[...ouverts,...fermes].map(a=>{
+      const cls=a.estTermine?'ferme':'ouvert';
+      const dureeStr=a.estTermine?formatDuree(a.dureeMinutes):'En cours...';
+      const heuresStr=a.estTermine
+        ?`${a.heureDebut||'—'} → ${a.heureFin||'—'}`
+        :`Début : ${a.heureDebut||'—'} <span class="badge-ouvert">OUVERT</span>`;
+      return `<div class="arret-row ${cls}">
+        <div class="arret-status-dot ${cls}"></div>
+        <div class="arret-row-body">
+          <div class="arret-row-top">
+            <div class="arret-row-title">${a.unite||'—'} · ${a.ligne||'—'}</div>
+            <div class="arret-row-duree ${cls}">${dureeStr}</div>
+          </div>
+          <div class="arret-row-detail" style="margin-bottom:3px">
+            <strong>${a.systeme||'—'}</strong> · ${a.equipement||'—'}
+          </div>
+          <div class="arret-row-heures ${cls}">
+            🕐 ${a.heureDebut||'—'} → ${a.estTermine?(a.heureFin||'—'):'<strong style="color:var(--red)">OUVERT</strong>'}
+            &nbsp;·&nbsp; ${a.date||'—'}
+          </div>
+          ${a.description?`<div style="font-size:12px;color:var(--muted);margin-top:5px;padding:6px 8px;background:#f8f8f6;border-radius:5px;line-height:1.4">📝 ${a.description}</div>`:''}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // ── TABLES DONNÉES ──
+  document.getElementById('prod-tbody').innerHTML=prodData.length?prodData.map(s=>`
+    <tr>
+      <td>${s.date||'—'}</td><td>${s.heure||'—'}</td><td>${s.quart||'—'}</td>
+      <td><strong>${(s.debitLaverie||0).toLocaleString('fr-FR')}</strong></td>
+      <td>${Math.max(0,(s.cumulLaverie||0)).toLocaleString('fr-FR')}</td>
+      <td><strong>${(s.debitSechage||0).toLocaleString('fr-FR')}</strong></td>
+      <td>${Math.max(0,(s.cumulSechage||0)).toLocaleString('fr-FR')}</td>
+      <td>${(s.lignesEnMarche||[]).join(', ')||'—'}</td>
+    </tr>`).join('')
+    :'<tr><td colspan="8" class="no-data">Aucune donnée</td></tr>';
+
+  document.getElementById('arret-tbody').innerHTML=[...ouverts(arretsVus),...fermes2(arretsVus)].map(a=>`
+    <tr>
+      <td>${a.date||'—'}</td><td>${a.unite||'—'}</td><td>${a.ligne||'—'}</td>
+      <td>${a.systeme||'—'}</td><td>${a.equipement||'—'}</td>
+      <td style="max-width:180px;white-space:normal;font-size:12px">${a.description||'—'}</td>
+      <td>${a.heureDebut||'—'}</td>
+      <td>${a.estTermine?(a.heureFin||'—'):'<span class="td-badge td-ouvert">Ouvert</span>'}</td>
+      <td>${a.estTermine?formatDuree(a.dureeMinutes):'<span class="td-badge td-ouvert">En cours</span>'}</td>
+      <td>${a.estTermine?'<span class="td-badge td-ferme">✅ Fermé</span>':'<span class="td-badge td-ouvert">⏳ Ouvert</span>'}</td>
+    </tr>`).join('') || '<tr><td colspan="10" class="no-data">Aucun arrêt</td></tr>';
+
+  document.getElementById('qual-tbody').innerHTML=qualData.length?qualData.map(s=>`
+    <tr><td>${s.date||'—'}</td><td>${s.heure||'—'}</td><td>${s.quart||'—'}</td>
+    <td><strong>${s.chlorures??'—'}</strong></td><td><strong>${s.humidite??'—'}</strong></td></tr>`).join('')
+    :'<tr><td colspan="5" class="no-data">Aucune donnée</td></tr>';
+
+  renderCharts(sortedAsc,qualData,arretData);
+}
+
+function ouverts(arr){return arr.filter(a=>!a.estTermine);}
+function fermes2(arr){return arr.filter(a=>a.estTermine);}
+
+function renderCharts(prodAsc,qualData,arretData){
+  Object.values(charts).forEach(c=>{try{c.destroy();}catch(e){}});
+  const opts={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}};
+  const labelsP=prodAsc.map(s=>s.heure||s.date||'');
+  const baseLav=prodAsc[0]?.totLaverieJ1||0;
+  const baseSec=prodAsc[0]?.totSechageJ1||0;
+
+  charts.debit=new Chart(document.getElementById('chart-debit'),{type:'bar',data:{labels:labelsP,datasets:[
+    {label:'Laverie',data:prodAsc.map(s=>s.debitLaverie||0),backgroundColor:'#2d5a2d',borderRadius:4},
+    {label:'Séchage',data:prodAsc.map(s=>s.debitSechage||0),backgroundColor:'#d4860f',borderRadius:4}
+  ]},options:{...opts,scales:{x:{grid:{display:false},ticks:{font:{size:10},maxRotation:45,maxTicksLimit:14}},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{callback:v=>v.toLocaleString('fr-FR')}}}}});
+
+  charts.cumLav=new Chart(document.getElementById('chart-cum-lav'),{type:'line',data:{labels:labelsP,datasets:[{
+    data:prodAsc.map(s=>Math.max(0,(s.totLaverieJ||0)-baseLav)),
+    borderColor:'#2d5a2d',backgroundColor:'rgba(45,90,45,0.08)',tension:0.2,fill:true,pointRadius:2
+  }]},options:{...opts,scales:{x:{grid:{display:false},ticks:{font:{size:10},maxRotation:45,maxTicksLimit:14}},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{callback:v=>v.toLocaleString('fr-FR')+' t'}}}}});
+
+  charts.cumSec=new Chart(document.getElementById('chart-cum-sec'),{type:'line',data:{labels:labelsP,datasets:[{
+    data:prodAsc.map(s=>Math.max(0,(s.totSechageJ||0)-baseSec)),
+    borderColor:'#d4860f',backgroundColor:'rgba(212,134,15,0.08)',tension:0.2,fill:true,pointRadius:2
+  }]},options:{...opts,scales:{x:{grid:{display:false},ticks:{font:{size:10},maxRotation:45,maxTicksLimit:14}},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{callback:v=>v.toLocaleString('fr-FR')+' t'}}}}});
+
+  // Durée arrêts par ligne
+  const dureeParLigne={};
+  LIGNES.forEach(l=>dureeParLigne[l]=0);
+  arretData.filter(a=>a.estTermine).forEach(a=>{if(a.ligne&&dureeParLigne[a.ligne]!==undefined)dureeParLigne[a.ligne]+=(a.dureeMinutes||0);});
+  charts.arrets=new Chart(document.getElementById('chart-arrets'),{type:'bar',data:{
+    labels:LIGNES,
+    datasets:[{data:LIGNES.map(l=>dureeParLigne[l]),backgroundColor:LIGNES.map(l=>dureeParLigne[l]>60?'#b83232':dureeParLigne[l]>30?'#d4860f':'#4a8c4a'),borderRadius:4}]
+  },options:{...opts,scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{callback:v=>v+' min'}}}}});
+
+  const sqAsc=[...qualData].reverse();
+  charts.qualite=new Chart(document.getElementById('chart-qualite'),{type:'line',data:{
+    labels:sqAsc.map(s=>s.heure||s.date||''),
+    datasets:[
+      {data:sqAsc.map(s=>s.chlorures||0),borderColor:'#2d6a8a',tension:0.3,fill:false,pointRadius:4,yAxisID:'y'},
+      {data:sqAsc.map(s=>s.humidite||0),borderColor:'#4a9cbf',tension:0.3,fill:false,pointRadius:4,yAxisID:'y2'}
+    ]
+  },options:{...opts,plugins:{legend:{display:false}},scales:{
+    x:{grid:{display:false},ticks:{font:{size:10},maxRotation:45}},
+    y:{position:'left',grid:{color:'rgba(0,0,0,0.04)'},title:{display:true,text:'Chlorures',font:{size:10}}},
+    y2:{position:'right',grid:{display:false},title:{display:true,text:'Humidité',font:{size:10}}}
+  }}});
+}
+
+window.exportExcel=()=>{
+  const{start,end,label}=getPeriodBounds();
+  const pd=filterByPeriod(allProd,start,end);
+  const qd=filterByPeriod(allQual,start,end);
+  const ad=filterByPeriod(allArrets,start,end);
+  const wb=XLSX.utils.book_new();
+  if(pd.length) XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(pd.map(s=>({'Date':s.date,'Heure':s.heure,'Poste':s.quart,'Débit Lav (t/h)':s.debitLaverie,'Cumul Lav (t)':s.cumulLaverie,'Débit Séch (t/h)':s.debitSechage,'Cumul Séch (t)':s.cumulSechage,'Lignes':(s.lignesEnMarche||[]).join(', ')}))), 'Production');
+  if(ad.length) XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(ad.map(a=>({'Date':a.date,'Unité':a.unite,'Ligne':a.ligne,'Système':a.systeme,'Équipement':a.equipement,'Description':a.description||'','Début':a.heureDebut,'Fin':a.estTermine?a.heureFin:'Ouvert','Durée (min)':a.dureeMinutes??'','Statut':a.estTermine?'Fermé':'Ouvert'}))), 'Arrêts');
+  if(qd.length) XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(qd.map(s=>({'Date':s.date,'Heure':s.heure,'Chlorures':s.chlorures,'Humidité':s.humidite}))), 'Qualité');
+  XLSX.writeFile(wb,'Production_OCP_'+label.replace(/[^a-zA-Z0-9]/g,'_')+'.xlsx');
+};
+
+loadData();
+setInterval(loadData,10*60*1000);
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
